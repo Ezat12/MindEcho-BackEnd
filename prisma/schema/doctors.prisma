@@ -10,5 +10,7 @@ model Doctors {
   doctorSpecializations DoctorSpecialization[]
   doctorAvailability DoctorAvailability[]
   doctorDayOff DoctorDayOff[]
+  appointments Appointment[]
   user users @relation(fields: [userId] , references: [id] , onDelete: Cascade)
+
 }

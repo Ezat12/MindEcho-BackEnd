@@ -17,4 +17,5 @@ model users {
 
   doctors Doctors?
   journals journals[]
+  appointments Appointment[]
 }
