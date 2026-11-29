@@ -11,11 +11,17 @@ export interface CreateAppointmentData {
 
 export interface IAppointmentRepository {
   createAppointment(data: CreateAppointmentData): Promise<Appointment>;
-  updateAppointmentStatus(
-    id: string,
-    status: AppointmentStatus,
-  ): Promise<Appointment>;
-  getAppointmentById(id: string): Promise<Appointment | null>;
+  // updateAppointmentStatus(
+  //   id: string,
+  //   status: AppointmentStatus,
+  // ): Promise<Appointment>;
+  // getAppointmentById(id: string): Promise<Appointment | null>;
   getAppointmentsByDoctorId(doctorId: string): Promise<Appointment[]>;
-  getAppointmentsByPatientId(patientId: string): Promise<Appointment[]>;
+  getOverlappingAppointments(
+    doctorId: string,
+    date: Date,
+    startTime: Date,
+    endTime: Date,
+  ): Promise<Appointment[]>;
+  // getAppointmentsByPatientId(patientId: string): Promise<Appointment[]>;
 }
