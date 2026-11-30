@@ -8,9 +8,17 @@ export interface CreateAppointmentData {
   startTime: Date;
   endTime: Date;
 }
+export type AppointmentConflict = "DOCTOR" | "PATIENT";
+
+export type CreateAppointmentSafelyResult =
+  | { success: true; appointment: Appointment }
+  | { success: false; conflict: AppointmentConflict };
 
 export interface IAppointmentRepository {
   createAppointment(data: CreateAppointmentData): Promise<Appointment>;
+  createAppointmentSafely(
+    data: CreateAppointmentData,
+  ): Promise<CreateAppointmentSafelyResult>;
   // updateAppointmentStatus(
   //   id: string,
   //   status: AppointmentStatus,
@@ -19,6 +27,12 @@ export interface IAppointmentRepository {
   getAppointmentsByDoctorId(doctorId: string): Promise<Appointment[]>;
   getOverlappingAppointments(
     doctorId: string,
+    date: Date,
+    startTime: Date,
+    endTime: Date,
+  ): Promise<Appointment[]>;
+  getOverlappingAppointmentsByPatientId(
+    patientId: string,
     date: Date,
     startTime: Date,
     endTime: Date,

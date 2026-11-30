@@ -26,9 +26,6 @@ export class CreateAppointmentService {
       throw new AppError("Doctor not found", 404);
     }
 
-    // const appointmentsDoctor =
-    //   await this.appointmentRepository.getAppointmentsByDoctorId(data.doctorId);
-
     const { startTime, endTime } = this.getTime(
       data.startTime,
       doctor.sessionDurationMinutes,
@@ -48,14 +45,7 @@ export class CreateAppointmentService {
       endTime,
     );
 
-    await this.validateAppointmentOverlap(
-      data.doctorId,
-      new Date(data.date),
-      startTime,
-      endTime,
-    );
-
-    const appointment = await this.appointmentRepository.createAppointment({
+    const result = await this.appointmentRepository.createAppointmentSafely({
       patientId: userId,
       doctorId: data.doctorId,
       date: new Date(data.date),
@@ -63,7 +53,21 @@ export class CreateAppointmentService {
       endTime: endTime,
     });
 
-    return appointment;
+    if (!result.success) {
+      if (result.conflict === "DOCTOR") {
+        throw new AppError(
+          "Doctor already has an appointment during this time",
+          409,
+        );
+      }
+
+      throw new AppError(
+        "You already have an appointment during this time",
+        409,
+      );
+    }
+
+    return result.appointment;
   }
 
   private getTime(
@@ -172,28 +176,6 @@ export class CreateAppointmentService {
 
     if (hasOverlap) {
       throw new AppError("Doctor is off during this time", 400);
-    }
-  }
-
-  private async validateAppointmentOverlap(
-    doctorId: string,
-    date: Date,
-    startTime: Date,
-    endTime: Date,
-  ): Promise<void> {
-    const overlappingAppointments =
-      await this.appointmentRepository.getOverlappingAppointments(
-        doctorId,
-        date,
-        startTime,
-        endTime,
-      );
-
-    if (overlappingAppointments.length > 0) {
-      throw new AppError(
-        "Doctor already has an appointment during this time",
-        409,
-      );
     }
   }
 }
