@@ -1,10 +1,27 @@
 import { prisma } from "config/prisma.js";
 import type { Appointment } from "../domain/appointment.js";
 import type {
+  CancelAppointmentSafelyResult,
   CreateAppointmentData,
   CreateAppointmentSafelyResult,
   IAppointmentRepository,
+  UpdateAppointmentSafelyResult,
 } from "./appointment-repository.js";
+import type { AppointmentStatus, Prisma, Role } from "@prisma/client";
+import type { UpdateAppointmentDTO } from "../dto/update-appointment.dto.js";
+import type { GetMyAppointmentsDTO } from "../dto/get-my-appointments.dto.js";
+import type { GetDoctorAppointmentsDTO } from "../dto/get-doctor-appointment.dto.js";
+import type { GetAllAppointmentsDTO } from "../dto/get-all-appointments.dto.js";
+
+type AllowedStatus = UpdateAppointmentDTO["status"];
+
+const allowedTransitions: Record<AppointmentStatus, AllowedStatus[]> = {
+  PENDING: ["CONFIRMED", "REJECTED"],
+  CONFIRMED: ["COMPLETED"],
+  REJECTED: [],
+  CANCELLED: [],
+  COMPLETED: [],
+};
 
 export class PrismaAppointmentRepository implements IAppointmentRepository {
   async createAppointment(data: CreateAppointmentData): Promise<Appointment> {
@@ -141,5 +158,170 @@ export class PrismaAppointmentRepository implements IAppointmentRepository {
         },
       },
     });
+  }
+
+  async getAppointmentById(id: string): Promise<Appointment | null> {
+    const appointment = await prisma.appointment.findUnique({
+      where: { id },
+    });
+    return appointment;
+  }
+
+  async updateAppointmentStatus(
+    id: string,
+    status: AppointmentStatus,
+  ): Promise<Appointment> {
+    const updatedAppointment = await prisma.appointment.update({
+      where: { id },
+      data: { status },
+    });
+    return updatedAppointment;
+  }
+
+  async updateAppointmentSafely(
+    id: string,
+    data: UpdateAppointmentDTO,
+  ): Promise<UpdateAppointmentSafelyResult> {
+    return await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Appointments" WHERE id = ${id} FOR UPDATE`;
+
+      const appointment = await tx.appointment.findUnique({
+        where: { id },
+      });
+
+      if (!appointment) {
+        return { success: false, reason: "NOT_FOUND" };
+      }
+
+      if (!allowedTransitions[appointment.status].includes(data.status)) {
+        return { success: false, reason: "INVALID_STATUS" };
+      }
+
+      const updatedAppointment = await tx.appointment.update({
+        where: { id },
+        data: { status: data.status },
+      });
+
+      return { success: true, appointment: updatedAppointment };
+    });
+  }
+
+  async cancelAppointmentSafely(
+    id: string,
+    userId: string,
+    role: Role,
+  ): Promise<CancelAppointmentSafelyResult> {
+    return await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`
+      SELECT id FROM "Appointments"
+      WHERE id = ${id}
+      FOR UPDATE
+    `;
+
+      const appointment = await tx.appointment.findUnique({
+        where: { id },
+      });
+
+      if (!appointment) {
+        return { success: false, reason: "NOT_FOUND" };
+      }
+
+      if (role === "CLIENT" && appointment.patientId !== userId) {
+        return { success: false, reason: "FORBIDDEN" };
+      }
+
+      if (
+        appointment.status !== "PENDING" &&
+        appointment.status !== "CONFIRMED"
+      ) {
+        return { success: false, reason: "INVALID_STATUS" };
+      }
+
+      const updatedAppointment = await tx.appointment.update({
+        where: { id },
+        data: { status: "CANCELLED" },
+      });
+
+      return { success: true, appointment: updatedAppointment };
+    });
+  }
+
+  async getMyAppointments(patientId: string, query: GetMyAppointmentsDTO) {
+    const { page, limit, status, sortBy, order } = query;
+
+    const where: Prisma.AppointmentWhereInput = {
+      patientId,
+      ...(status && { status }),
+    };
+
+    const [appointments, total] = await prisma.$transaction([
+      prisma.appointment.findMany({
+        where,
+        skip: (page - 1) * limit,
+        take: limit,
+        orderBy: {
+          [sortBy]: order,
+        },
+      }),
+
+      prisma.appointment.count({ where }),
+    ]);
+
+    return { appointments, total };
+  }
+
+  async getDoctorAppointments(
+    doctorId: string,
+    query: GetDoctorAppointmentsDTO,
+  ) {
+    const { page, limit, status, sortBy, order } = query;
+
+    const where: Prisma.AppointmentWhereInput = {
+      doctorId,
+      ...(status && { status }),
+    };
+
+    const [appointments, total] = await prisma.$transaction([
+      prisma.appointment.findMany({
+        where,
+        skip: (page - 1) * limit,
+        take: limit,
+        orderBy: {
+          [sortBy]: order,
+        },
+      }),
+      prisma.appointment.count({ where }),
+    ]);
+
+    return { appointments, total };
+  }
+
+  async getAllAppointments(query: GetAllAppointmentsDTO) {
+    const { page, limit, status, doctorId, patientId, sortBy, order } = query;
+
+    const where: Prisma.AppointmentWhereInput = {
+      ...(status && { status }),
+      ...(doctorId && { doctorId }),
+      ...(patientId && { patientId }),
+    };
+
+    const [appointments, total] = await prisma.$transaction([
+      prisma.appointment.findMany({
+        where,
+        skip: (page - 1) * limit,
+        take: limit,
+        orderBy: {
+          [sortBy]: order,
+        },
+        include: {
+          patient: true,
+          doctor: true,
+        },
+      }),
+
+      prisma.appointment.count({ where }),
+    ]);
+
+    return { appointments, total };
   }
 }

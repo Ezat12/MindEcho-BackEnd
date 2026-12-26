@@ -1,5 +1,5 @@
 import type { IDoctorRepository } from "modules/doctors/repository/doctor.repository.js";
-import type { CreateAppointmentDTO } from "../dto/create-appointment-schema.js";
+import type { CreateAppointmentDTO } from "../dto/create-appointment-dto.js";
 import type { IAppointmentRepository } from "../repository/appointment-repository.js";
 import type { Appointment } from "../domain/appointment.js";
 import { AppError } from "shared/errors/app-error.js";
