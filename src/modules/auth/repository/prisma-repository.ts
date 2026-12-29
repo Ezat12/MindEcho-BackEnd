@@ -1,6 +1,7 @@
 import { prisma } from "../../../config/prisma.js";
 import type { User } from "../../users/domain/user.js";
 import type { RegisterUserDTO } from "../dto/register-user.dto.js";
+import type { UpdateProfileDTO } from "../dto/update-user.dto.js";
 import type { IAuthRepository } from "./auth-repository.js";
 
 export class PrismaAuthRepository implements IAuthRepository {
@@ -31,6 +32,22 @@ export class PrismaAuthRepository implements IAuthRepository {
         role: role || "CLIENT",
         bio: bio || null,
         avatarUrl: avatarUrl || null,
+      },
+    });
+  }
+
+  updateProfile(userId: string, updatedData: UpdateProfileDTO): Promise<User> {
+    return prisma.users.update({
+      where: {
+        id: userId,
+      },
+      data: {
+        ...(updatedData.email !== undefined && { email: updatedData.email }),
+        ...(updatedData.name !== undefined && { name: updatedData.name }),
+        ...(updatedData.bio !== undefined && { bio: updatedData.bio }),
+        ...(updatedData.avatarUrl !== undefined && {
+          avatarUrl: updatedData.avatarUrl,
+        }),
       },
     });
   }
