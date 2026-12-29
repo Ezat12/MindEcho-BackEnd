@@ -4,12 +4,14 @@ import type { User } from "modules/users/domain/user.js";
 import type { UpdateProfileDTO } from "../dto/update-user.dto.js";
 
 export class UpdateProfileController {
-  constructor(private readonly updateProfileService: UpdateProfileService) {}
+  constructor(private readonly updateProfileService: UpdateProfileService) {
+    this.handle = this.handle.bind(this);
+  }
 
   async handle(req: Request, res: Response) {
     const userId = req.user?.id;
 
-    const updatedData = res.locals.updatedData as UpdateProfileDTO;
+    const updatedData = res.locals.body as UpdateProfileDTO;
 
     const updatedUser = await this.updateProfileService.execute(
       userId,

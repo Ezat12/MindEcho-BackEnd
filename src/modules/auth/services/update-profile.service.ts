@@ -12,6 +12,7 @@ export class UpdateProfileService {
       throw new Error("User not found");
     }
 
+
     const updatedUser = await this.authRepository.updateProfile(
       userId,
       updatedData,
