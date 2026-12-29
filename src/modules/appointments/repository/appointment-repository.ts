@@ -90,4 +90,9 @@ export interface IAppointmentRepository {
     appointments: Appointment[];
     total: number;
   }>;
+
+  getAppointmentsForAvailableSlots(
+    doctorId: string,
+    date: Date,
+  ): Promise<Appointment[]>;
 }

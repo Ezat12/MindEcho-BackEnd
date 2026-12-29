@@ -5,7 +5,9 @@ import type { GetDoctorAppointmentsDTO } from "../dto/get-doctor-appointment.dto
 export class GetDoctorAppointmentsController {
   constructor(
     private readonly getDoctorAppointmentsService: GetDoctorAppointmentsService,
-  ) {}
+  ) {
+    this.handle = this.handle.bind(this);
+  }
 
   async handle(req: Request, res: Response) {
     const result = await this.getDoctorAppointmentsService.execute(

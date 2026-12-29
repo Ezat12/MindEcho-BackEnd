@@ -10,6 +10,7 @@ import { GetMyAppointmentsController } from "../controllers/get-my-appointments.
 import { GetDoctorAppointmentsController } from "../controllers/get-doctor-appointments.controller.js";
 import { GetAppointmentByIdController } from "../controllers/get-appointment-by-id.controller.js";
 import { GetAllAppointmentsController } from "../controllers/get-all-appointments.controller.js";
+import { GetAvailableSlotsController } from "../controllers/get-available-slots.controller.js";
 
 import { CreateAppointmentService } from "../services/create-appointment.service.js";
 import { UpdateAppointmentService } from "../services/update-appointment.service.js";
@@ -18,6 +19,7 @@ import { GetMyAppointmentsService } from "../services/get-myAppointment.service.
 import { GetDoctorAppointmentsService } from "../services/get-doctor-appointment.service.js";
 import { GetAppointmentByIdService } from "../services/get-appointment-byId.service.js";
 import { GetAllAppointmentsService } from "../services/get-all-appointments.service.js";
+import { GetAvailableSlotsService } from "../services/get-available-slots.service.js";
 
 const appointmentRepository = new PrismaAppointmentRepository();
 const doctorRepository = new PrismaDoctorRepository();
@@ -78,4 +80,15 @@ export const MakeGetAllAppointmentsController = () => {
   const service = new GetAllAppointmentsService(appointmentRepository);
 
   return new GetAllAppointmentsController(service);
+};
+
+export const MakeGetAvailableSlotsController = () => {
+  const service = new GetAvailableSlotsService(
+    appointmentRepository,
+    doctorRepository,
+    doctorAvailabilityRepository,
+    doctorDayOffRepository,
+  );
+
+  return new GetAvailableSlotsController(service);
 };

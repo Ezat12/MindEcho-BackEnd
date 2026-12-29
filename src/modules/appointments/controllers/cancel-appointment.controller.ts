@@ -4,7 +4,9 @@ import type { CancelAppointmentService } from "../services/cancel-appointment.se
 export class CancelAppointmentController {
   constructor(
     private readonly cancelAppointmentService: CancelAppointmentService,
-  ) {}
+  ) {
+    this.handle = this.handle.bind(this);
+  }
 
   async handle(req: Request, res: Response) {
     const result = await this.cancelAppointmentService.execute(

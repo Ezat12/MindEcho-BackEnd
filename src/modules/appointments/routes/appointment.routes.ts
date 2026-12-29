@@ -8,6 +8,7 @@ import {
   MakeGetDoctorAppointmentsController,
   MakeGetAppointmentByIdController,
   MakeGetAllAppointmentsController,
+  MakeGetAvailableSlotsController,
 } from "../design/factory-appointment-route.js";
 
 import { protectAuth } from "middlewares/protectAuth.js";
@@ -21,6 +22,7 @@ import { getMyAppointmentsSchema } from "../dto/get-my-appointments.dto.js";
 import { getDoctorAppointmentsSchema } from "../dto/get-doctor-appointment.dto.js";
 import { getAllAppointmentsSchema } from "../dto/get-all-appointments.dto.js";
 import { IdParamSchema } from "modules/users/dto/id-params.schema.js";
+import { getAvailableSlotsSchema } from "../dto/get-available-slots.dto.js";
 
 const routerAppointment = express.Router();
 
@@ -31,10 +33,11 @@ const getMyAppointmentsController = MakeGetMyAppointmentsController();
 const getDoctorAppointmentsController = MakeGetDoctorAppointmentsController();
 const getAllAppointmentsController = MakeGetAllAppointmentsController();
 const getAppointmentByIdController = MakeGetAppointmentByIdController();
+const getAvailableSlotsController = MakeGetAvailableSlotsController();
 
 const prismaAuthRepository = new PrismaAuthRepository();
 
-// Create Appointment
+// Create Appointment  ++
 routerAppointment.post(
   "/",
   protectAuth(prismaAuthRepository),
@@ -43,7 +46,7 @@ routerAppointment.post(
   createAppointmentController.handle,
 );
 
-// Get My Appointments
+// Get My Appointments  ++
 routerAppointment.get(
   "/my-appointments",
   protectAuth(prismaAuthRepository),
@@ -52,16 +55,33 @@ routerAppointment.get(
   getMyAppointmentsController.handle,
 );
 
-// Get Doctor Appointments
+// Get Doctor Appointments  ++
 routerAppointment.get(
   "/doctor-appointments",
   protectAuth(prismaAuthRepository),
-  allowedTo(["DOCTOR"]),
+  allowedTo(["DOCTOR", "ADMIN"]),
   validate(getDoctorAppointmentsSchema, "query"),
   getDoctorAppointmentsController.handle,
 );
 
-// Update Appointment
+// Get Available Slots  ++
+routerAppointment.get(
+  "/available-slots",
+  protectAuth(prismaAuthRepository),
+  validate(getAvailableSlotsSchema, "query"),
+  getAvailableSlotsController.handle,
+);
+
+// Get All Appointments  ++
+routerAppointment.get(
+  "/",
+  protectAuth(prismaAuthRepository),
+  allowedTo(["ADMIN"]),
+  validate(getAllAppointmentsSchema, "query"),
+  getAllAppointmentsController.handle,
+);
+
+// Update Appointment  ++
 routerAppointment.patch(
   "/:id",
   protectAuth(prismaAuthRepository),
@@ -80,22 +100,13 @@ routerAppointment.patch(
   cancelAppointmentController.handle,
 );
 
-// Get Appointment By ID
+// Get Appointment By ID  ++
 routerAppointment.get(
   "/:id",
   protectAuth(prismaAuthRepository),
   allowedTo(["CLIENT", "DOCTOR", "ADMIN"]),
   validate(IdParamSchema, "params"),
   getAppointmentByIdController.handle,
-);
-
-// Get All Appointments
-routerAppointment.get(
-  "/",
-  protectAuth(prismaAuthRepository),
-  allowedTo(["ADMIN"]),
-  validate(getAllAppointmentsSchema, "query"),
-  getAllAppointmentsController.handle,
 );
 
 export { routerAppointment as appointmentsRoutes };

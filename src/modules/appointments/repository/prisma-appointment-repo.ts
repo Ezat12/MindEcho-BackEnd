@@ -183,7 +183,7 @@ export class PrismaAppointmentRepository implements IAppointmentRepository {
     data: UpdateAppointmentDTO,
   ): Promise<UpdateAppointmentSafelyResult> {
     return await prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM "Appointments" WHERE id = ${id} FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM "Appointment" WHERE id = ${id} FOR UPDATE`;
 
       const appointment = await tx.appointment.findUnique({
         where: { id },
@@ -323,5 +323,25 @@ export class PrismaAppointmentRepository implements IAppointmentRepository {
     ]);
 
     return { appointments, total };
+  }
+
+  async getAppointmentsForAvailableSlots(
+    doctorId: string,
+    date: Date,
+  ): Promise<Appointment[]> {
+    const appointments = await prisma.appointment.findMany({
+      where: {
+        doctorId,
+        date,
+        status: {
+          in: ["PENDING", "CONFIRMED"],
+        },
+      },
+      orderBy: {
+        startTime: "asc",
+      },
+    });
+
+    return appointments;
   }
 }

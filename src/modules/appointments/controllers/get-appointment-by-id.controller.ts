@@ -4,7 +4,9 @@ import type { GetAppointmentByIdService } from "../services/get-appointment-byId
 export class GetAppointmentByIdController {
   constructor(
     private readonly getAppointmentByIdService: GetAppointmentByIdService,
-  ) {}
+  ) {
+    this.handle = this.handle.bind(this);
+  }
 
   async handle(req: Request, res: Response) {
     const result = await this.getAppointmentByIdService.execute(
