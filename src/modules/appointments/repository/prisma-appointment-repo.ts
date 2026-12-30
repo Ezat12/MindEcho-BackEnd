@@ -213,7 +213,7 @@ export class PrismaAppointmentRepository implements IAppointmentRepository {
   ): Promise<CancelAppointmentSafelyResult> {
     return await prisma.$transaction(async (tx) => {
       await tx.$queryRaw`
-      SELECT id FROM "Appointments"
+      SELECT id FROM "Appointment"
       WHERE id = ${id}
       FOR UPDATE
     `;
